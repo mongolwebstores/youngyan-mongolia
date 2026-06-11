@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Бүтээгдэхүүн — Youngyan Mongolia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="images/favicon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <div class="wrap">
+    <div class="pdp" id="pdp"></div>
+  </div>
+
+  <!-- usage panel -->
+  <section class="block" style="background:var(--ink-2); padding-top:72px">
+    <div class="wrap split">
+      <div>
+        <div class="kicker">Хэрэглэх заавар</div>
+        <h2 class="h-section" style="margin-top:14px">Дөрвөн хөдөлгөөн — бүрэн ёслол</h2>
+        <div class="gold-rule"></div>
+        <div class="ingr-list">
+          <div class="item"><b>1 — Салгах</b><p>Лого бүхий хэсгийг урж, мөнгөлөг хуудсыг салгана.</p></div>
+          <div class="item"><b>2 — Сонгох</b><p>Өглөө өдрийн эгнээ, орой шөнийн эгнээний капсулыг сонгоно.</p></div>
+          <div class="item"><b>3 — Задлах</b><p>Хялбар онгойлгох хэсгээс капсулыг зөөлөн задална.</p></div>
+          <div class="item"><b>4 — Түрхэх</b><p>Дарааллын дагуу арьсандаа зөөлөн түрхэж, шингээнэ.</p></div>
+        </div>
+      </div>
+      <div class="frame"><img src="images/usage.jpg" alt="Хэрэглэх заавар" /></div>
+    </div>
+  </section>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/store.js"></script>
+  <script>
+    YY.renderHeader("shop");
+    YY.renderFooter();
+
+    const id = new URLSearchParams(location.search).get("id") || "solo";
+    const p = YY.product(id) || YY.product("solo");
+    document.title = p.name + " — Youngyan Mongolia";
+
+    const gallery = [p.img, "images/blister.jpg", "images/trend.jpg"];
+
+    document.getElementById("pdp").innerHTML = `
+      <div class="gallery">
+        <div class="main"><img id="main-img" src="${gallery[0]}" alt="${p.name}" /></div>
+        <div class="thumbs">
+          ${gallery.map((g, i) => `<button class="${i === 0 ? "on" : ""}" onclick="swap('${g}', this)"><img src="${g}" alt="" /></button>`).join("")}
+        </div>
+      </div>
+      <div>
+        <div class="kicker">${p.ribbon}</div>
+        <h1 class="h-section" style="margin-top:12px">${p.name}</h1>
+        <p class="en-sub" style="margin-top:6px">${p.en}</p>
+        <div class="price">${YY.money(p.price)}</div>
+        <div class="sub" style="color:var(--muted); font-size:14px">${p.sub}</div>
+        <p class="lead" style="margin-top:20px; font-size:15px">${p.desc}</p>
+        <div class="qty">
+          <button onclick="bump(-1)">−</button>
+          <input id="qty" value="1" readonly />
+          <button onclick="bump(1)">+</button>
+        </div>
+        <div>
+          <button class="btn btn-gold" style="width:100%" onclick="add()">Сагсанд нэмэх — <span id="line-total">${YY.money(p.price)}</span></button>
+        </div>
+        <div class="meta-list">
+          <div><span>✦</span>Өдөр/шөнийн 7 алхамт томьёо — нэг капсульд</div>
+          <div><span>✦</span>Хуанчи (Astragalus), гиалурон, Е витамин</div>
+          <div><span>✦</span>Задлах хүртэл битүүмжлэгдсэн — аяллын найдвартай хань</div>
+          <div><span>✦</span>УБ 24–48 цаг · COD, QPay, шилжүүлэг</div>
+        </div>
+      </div>`;
+
+    function swap(src, btn) {
+      document.getElementById("main-img").src = src;
+      document.querySelectorAll(".thumbs button").forEach((b) => b.classList.remove("on"));
+      btn.classList.add("on");
+    }
+    function bump(d) {
+      const el = document.getElementById("qty");
+      const v = Math.max(1, Math.min(20, parseInt(el.value) + d));
+      el.value = v;
+      document.getElementById("line-total").textContent = YY.money(v * p.price);
+    }
+    function add() {
+      YY.addToCart(p.id, parseInt(document.getElementById("qty").value));
+    }
+  </script>
+</body>
+</html>

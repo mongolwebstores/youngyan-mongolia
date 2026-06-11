@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Удирдлагын самбар — Youngyan Mongolia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="images/favicon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .admin-wrap { max-width: 1280px; margin: 0 auto; padding: 40px 24px 96px; }
+    .admin-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 36px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px; margin-bottom: 36px; }
+    .kpi { background: var(--ink-2); border: 1px solid rgba(201,162,39,.25); padding: 22px 24px; }
+    .kpi .v { font-family: var(--serif); font-size: 30px; color: var(--gold-l); }
+    .kpi .k { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .kpi.warn { border-color: var(--danger); }
+    .kpi.warn .v { color: var(--danger); }
+    .grid2 { display: grid; grid-template-columns: 2.2fr 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 980px) { .grid2 { grid-template-columns: 1fr; } }
+    table.adm { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.adm th { text-align: left; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid rgba(201,162,39,.35); }
+    table.adm td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: top; color: var(--cream); }
+    table.adm td .sm { color: var(--muted); font-size: 12px; }
+    .status-sel { background: var(--ink); color: var(--ivory); border: 1px solid rgba(201,162,39,.4); padding: 6px 8px; font-size: 12px; }
+    .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+    .pill.new { background: rgba(232,199,102,.18); color: var(--gold-l); }
+    .pill.confirmed { background: rgba(94,156,118,.2); color: #8FD3AC; }
+    .pill.shipping { background: rgba(120,160,220,.18); color: #9FC0EE; }
+    .pill.delivered { background: rgba(94,156,118,.35); color: #BFE8CF; }
+    .pill.refused, .pill.cancelled { background: rgba(194,84,80,.2); color: #E8A09D; }
+    .stock-bar { height: 10px; background: rgba(255,255,255,.1); margin: 12px 0 6px; }
+    .stock-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-l)); }
+    .stock-bar.low i { background: var(--danger); }
+    .login-box { max-width: 420px; margin: 120px auto; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .btn.small { padding: 10px 18px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script src="js/store.js"></script>
+  <script>
+    /* Demo gate — NOT real security; replace before any public hosting. */
+    const PIN = "7777";
+    const STATUS_LABELS = {
+      new: "Шинэ", confirmed: "Баталгаажсан", shipping: "Хүргэлтэнд",
+      delivered: "Хүргэгдсэн", refused: "Татгалзсан (COD)", cancelled: "Цуцалсан",
+    };
+    const PAY_LABELS = { cod: "Бэлнээр (COD)", qpay: "QPay", bank: "Шилжүүлэг" };
+
+    function el(html) { document.getElementById("app").innerHTML = html; }
+
+    /* ---------- login ---------- */
+    function renderLogin() {
+      el(`
+      <div class="login-box panel">
+        <div class="kicker">Youngyan Mongolia</div>
+        <h2 class="h-section" style="margin:12px 0 22px">Удирдлагын самбар</h2>
+        <div class="field">
+          <label>PIN код</label>
+          <input id="pin" type="password" placeholder="••••" onkeydown="if(event.key==='Enter')tryLogin()" />
+        </div>
+        <button class="btn btn-gold" style="width:100%" onclick="tryLogin()">Нэвтрэх</button>
+        <p class="muted" style="margin-top:14px">Туршилтын PIN: 7777 — нийтэд байршуулахын өмнө солино.</p>
+        <p style="margin-top:18px"><a href="index.html" class="muted">← Дэлгүүр рүү буцах</a></p>
+      </div>`);
+      document.getElementById("pin").focus();
+    }
+    function tryLogin() {
+      if (document.getElementById("pin").value === PIN) {
+        sessionStorage.setItem("yy_admin", "1");
+        renderDash();
+      } else YY.toast("PIN буруу байна");
+    }
+
+    /* ---------- dashboard ---------- */
+    function stats() {
+      const all = YY.orders();
+      const active = all.filter((o) => !["refused", "cancelled"].includes(o.status));
+      const delivered = all.filter((o) => o.status === "delivered");
+      const codOrders = all.filter((o) => o.pay === "cod");
+      const codClosed = codOrders.filter((o) => ["delivered", "refused"].includes(o.status));
+      const codRefused = codOrders.filter((o) => o.status === "refused");
+      const revenue = delivered.reduce((s, o) => s + o.total, 0);
+      const pipeline = active.filter((o) => o.status !== "delivered").reduce((s, o) => s + o.total, 0);
+      const boxesSold = delivered.reduce((s, o) => s + o.boxes, 0);
+      return {
+        orders: all.length,
+        revenue, pipeline, boxesSold,
+        aov: delivered.length ? Math.round(revenue / delivered.length) : 0,
+        codRefusalRate: codClosed.length ? Math.round((codRefused.length / codClosed.length) * 100) : 0,
+      };
+    }
+
+    function renderDash() {
+      const s = stats();
+      const stockNow = YY.stock();
+      const low = stockNow <= YY.STOCK_REORDER_AT;
+      const pct = Math.max(0, Math.min(100, (stockNow / YY.STOCK_INITIAL) * 100));
+      const all = YY.orders();
+
+      el(`
+      <div class="admin-wrap">
+        <div class="admin-head">
+          <div>
+            <div class="kicker">Удирдлагын самбар</div>
+            <h1 class="h-section" style="margin-top:8px">Youngyan Mongolia</h1>
+          </div>
+          <div class="row-actions">
+            <a class="btn btn-ghost small" href="index.html">Дэлгүүр үзэх</a>
+            <button class="btn btn-ghost small" onclick="seed()">Туршилтын дата</button>
+            <button class="btn btn-ghost small" onclick="resetAll()">Бүгдийг цэвэрлэх</button>
+            <button class="btn btn-gold small" onclick="logout()">Гарах</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><div class="v">${YY.money(s.revenue)}</div><div class="k">Орлого (хүргэгдсэн)</div></div>
+          <div class="kpi"><div class="v">${YY.money(s.pipeline)}</div><div class="k">Хүлээгдэж буй дүн</div></div>
+          <div class="kpi"><div class="v">${s.orders}</div><div class="k">Нийт захиалга</div></div>
+          <div class="kpi"><div class="v">${s.aov ? YY.money(s.aov) : "—"}</div><div class="k">Дундаж сагс (AOV)</div></div>
+          <div class="kpi ${s.codRefusalRate > 15 ? "warn" : ""}"><div class="v">${s.codRefusalRate}%</div><div class="k">COD татгалзалт</div></div>
+          <div class="kpi ${low ? "warn" : ""}">
+            <div class="v">${stockNow}</div>
+            <div class="k">Нөөц (хайрцаг)</div>
+            <div class="stock-bar ${low ? "low" : ""}"><i style="width:${pct}%"></i></div>
+            <div class="muted">${low ? "⚠ Дахин захиалах цэгт хүрсэн! (≤" + YY.STOCK_REORDER_AT + ")" : "Дахин захиалах цэг: " + YY.STOCK_REORDER_AT + " хайрцаг"}</div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel" style="padding:24px">
+            <h3>Захиалгууд</h3>
+            ${all.length ? `
+            <table class="adm">
+              <thead><tr><th>№ / Огноо</th><th>Харилцагч</th><th>Бараа</th><th>Дүн</th><th>Төлбөр</th><th>Төлөв</th></tr></thead>
+              <tbody>
+                ${all.map((o) => `
+                <tr>
+                  <td><b>${o.no}</b><div class="sm">${new Date(o.ts).toLocaleString("mn-MN", { dateStyle: "short", timeStyle: "short" })}</div></td>
+                  <td>${o.customer.name}<div class="sm">${o.customer.phone} · ${o.customer.district}</div><div class="sm">${o.customer.address}</div></td>
+                  <td>${o.items.map((i) => `${i.qty}× ${i.name}`).join("<br/>")}<div class="sm">${o.boxes} хайрцаг</div></td>
+                  <td><b>${YY.money(o.total)}</b></td>
+                  <td>${PAY_LABELS[o.pay] || o.pay}</td>
+                  <td>
+                    <span class="pill ${o.status}">${STATUS_LABELS[o.status]}</span><br/>
+                    <select class="status-sel" style="margin-top:8px" onchange="setStatus('${o.no}', this.value)">
+                      ${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${k === o.status ? "selected" : ""}>${v}</option>`).join("")}
+                    </select>
+                  </td>
+                </tr>`).join("")}
+              </tbody>
+            </table>` : `<p class="muted" style="padding:24px 0">Захиалга алга. Дэлгүүрээс туршилтын захиалга хийж үзээрэй — эсвэл «Туршилтын дата» товчийг дарж самбарыг дүүргэж үзнэ үү.</p>`}
+          </div>
+
+          <div>
+            <div class="panel" style="padding:24px; margin-bottom:24px">
+              <h3>Нөөцийн удирдлага</h3>
+              <p class="muted">Нөөц хайрцгаар хэмжигдэнэ. Захиалга үүсэхэд хасагдаж, татгалзсан/цуцалсан үед буцаж нэмэгдэнэ.</p>
+              <div class="field" style="margin-top:16px">
+                <label>Нөөц залруулах (шинэ ачилт г.м.)</label>
+                <input id="stock-input" type="number" value="${stockNow}" min="0" />
+              </div>
+              <button class="btn btn-gold small" style="width:100%" onclick="saveStock()">Хадгалах</button>
+            </div>
+            <div class="panel" style="padding:24px">
+              <h3>Багц тус бүрийн борлуулалт</h3>
+              <table class="adm">
+                <thead><tr><th>Багц</th><th>Зарагдсан</th><th>Орлого</th></tr></thead>
+                <tbody>${skuRows()}</tbody>
+              </table>
+              <p class="muted" style="margin-top:14px">Зөвхөн «Хүргэгдсэн» захиалгаар тооцов.</p>
+            </div>
+          </div>
+        </div>
+      </div>`);
+    }
+
+    function skuRows() {
+      const delivered = YY.orders().filter((o) => o.status === "delivered");
+      return YY.PRODUCTS.map((p) => {
+        let qty = 0, rev = 0;
+        delivered.forEach((o) => o.items.forEach((i) => { if (i.id === p.id) { qty += i.qty; rev += i.qty * i.price; } }));
+        return `<tr><td>${p.name}</td><td>${qty}</td><td>${YY.money(rev)}</td></tr>`;
+      }).join("");
+    }
+
+    function setStatus(no, status) { YY.updateOrderStatus(no, status); renderDash(); }
+    function saveStock() {
+      const v = parseInt(document.getElementById("stock-input").value);
+      if (!isNaN(v) && v >= 0) { YY.setStock(v); YY.toast("Нөөц шинэчлэгдлээ"); renderDash(); }
+    }
+    function logout() { sessionStorage.removeItem("yy_admin"); renderLogin(); }
+    function resetAll() {
+      if (!confirm("Бүх захиалга, нөөцийн өгөгдлийг цэвэрлэх үү?")) return;
+      localStorage.removeItem("yy_orders");
+      localStorage.removeItem("yy_stock");
+      localStorage.removeItem("yy_cart");
+      renderDash();
+    }
+
+    /* Demo seed: realistic spread of orders to exercise every KPI */
+    function seed() {
+      const now = Date.now(), day = 86400000;
+      const mk = (no, daysAgo, name, phone, district, pay, items, status) => {
+        const boxes = items.reduce((s, i) => s + YY.product(i.id).boxes * i.qty, 0);
+        return {
+          no, ts: now - daysAgo * day,
+          customer: { name, phone, district, address: "Туршилтын хаяг", note: "", pay, shipping: 0 },
+          pay,
+          items: items.map((i) => ({ id: i.id, name: YY.product(i.id).name, qty: i.qty, price: YY.product(i.id).price, boxes: YY.product(i.id).boxes })),
+          total: items.reduce((s, i) => s + YY.product(i.id).price * i.qty, 0),
+          boxes, status, restocked: false,
+        };
+      };
+      const demo = [
+        mk("YY-1001", 6, "Б. Сараа", "99110011", "Хан-Уул", "cod", [{ id: "duo", qty: 1 }], "delivered"),
+        mk("YY-1002", 5, "Д. Номин", "99110022", "Сүхбаатар", "qpay", [{ id: "solo", qty: 1 }], "delivered"),
+        mk("YY-1003", 4, "Г. Анар", "99110033", "Баянгол", "cod", [{ id: "quad", qty: 1 }], "delivered"),
+        mk("YY-1004", 3, "С. Туяа", "99110044", "Баянзүрх", "cod", [{ id: "solo", qty: 2 }], "refused"),
+        mk("YY-1005", 2, "Э. Мишээл", "99110055", "Чингэлтэй", "bank", [{ id: "duo", qty: 1 }], "shipping"),
+        mk("YY-1006", 1, "О. Хулан", "99110066", "Сонгинохайрхан", "cod", [{ id: "solo", qty: 1 }], "confirmed"),
+        mk("YY-1007", 0, "Т. Энхжин", "99110077", "Хан-Уул", "cod", [{ id: "duo", qty: 2 }], "new"),
+      ];
+      localStorage.setItem("yy_orders", JSON.stringify(demo));
+      // stock: start 68, minus boxes of all non-restocked active orders
+      const used = demo.filter((o) => !["refused", "cancelled"].includes(o.status)).reduce((s, o) => s + o.boxes, 0);
+      YY.setStock(YY.STOCK_INITIAL - used);
+      YY.toast("Туршилтын дата орлоо");
+      renderDash();
+    }
+
+    sessionStorage.getItem("yy_admin") ? renderDash() : renderLogin();
+  </script>
+</body>
+</html>

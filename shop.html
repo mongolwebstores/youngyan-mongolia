@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дэлгүүр — Youngyan Mongolia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="images/favicon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <section class="page-head">
+    <div class="wrap" style="text-align:center">
+      <div class="kicker">Дэлгүүр</div>
+      <h1 class="h-section" style="margin-top:14px">Капсул багцууд</h1>
+      <p class="lead" style="margin:16px auto 0">Бүх багц өдөр/шөнийн бүрэн ёслолыг агуулна. Том багц — нэг хайрцгийн үнэ хямдарна.</p>
+    </div>
+  </section>
+
+  <section class="block" style="padding-top:24px">
+    <div class="wrap">
+      <div class="cards" id="cards"></div>
+
+      <table class="compare">
+        <thead>
+          <tr><th>Харьцуулалт</th><th>1 хайрцаг</th><th>2 хайрцаг</th><th>4 хайрцаг</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Хугацаа</td><td>7 хоног</td><td>14 хоног</td><td>28 хоног</td></tr>
+          <tr><td>Капсул</td><td>14</td><td>28</td><td>56</td></tr>
+          <tr><td>Нийт үнэ</td><td>₮129,000</td><td>₮239,000</td><td>₮429,000</td></tr>
+          <tr><td>Нэг хайрцгийн үнэ</td><td>₮129,000</td><td>₮119,500</td><td>₮107,250</td></tr>
+          <tr><td>Хэмнэлт</td><td>—</td><td>₮19,000</td><td>₮87,000</td></tr>
+          <tr><td>УБ хүргэлт</td><td>₮5,000</td><td>Үнэгүй</td><td>Үнэгүй</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/store.js"></script>
+  <script>
+    YY.renderHeader("shop");
+    YY.renderFooter();
+    document.getElementById("cards").innerHTML = YY.PRODUCTS.map(
+      (p) => `
+      <div class="card">
+        <a class="pic" href="product.html?id=${p.id}">
+          <img src="${p.img}" alt="${p.name}" />
+          <span class="ribbon">${p.ribbon}</span>
+        </a>
+        <div class="body">
+          <h3>${p.name}</h3>
+          <div class="sub">${p.sub}</div>
+          <div class="price">${YY.money(p.price)}</div>
+          <div class="per">${p.en}</div>
+          <div class="row-btn">
+            <a class="btn btn-ghost" href="product.html?id=${p.id}">Дэлгэрэнгүй</a>
+            <button class="btn btn-gold" onclick="YY.addToCart('${p.id}')">Сагслах</button>
+          </div>
+        </div>
+      </div>`
+    ).join("");
+  </script>
+</body>
+</html>

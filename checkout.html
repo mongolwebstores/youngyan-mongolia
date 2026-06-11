@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Захиалга — Youngyan Mongolia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="images/favicon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <section class="page-head">
+    <div class="wrap" style="text-align:center">
+      <div class="kicker">Захиалга</div>
+      <h1 class="h-section" style="margin-top:14px">Таны сагс</h1>
+    </div>
+  </section>
+
+  <div class="wrap" id="content"></div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/store.js"></script>
+  <script>
+    YY.renderHeader("cart");
+    YY.renderFooter();
+
+    const FREE_SHIP_AT = 250000;
+    const SHIP_UB = 5000;
+
+    function shippingFor(total) { return total >= FREE_SHIP_AT ? 0 : SHIP_UB; }
+
+    function render() {
+      const c = YY.cart();
+      const ids = Object.keys(c);
+      const el = document.getElementById("content");
+
+      if (!ids.length) {
+        el.innerHTML = `
+          <div class="confirm">
+            <div class="kicker">Сагс хоосон байна</div>
+            <h2 class="h-section" style="margin:18px 0 28px">Ёслолоо эхлүүлэхэд бэлэн үү?</h2>
+            <a class="btn btn-gold" href="shop.html">Дэлгүүр үзэх</a>
+          </div>`;
+        return;
+      }
+
+      const total = YY.cartTotal();
+      const ship = shippingFor(total);
+
+      el.innerHTML = `
+      <div class="checkout">
+        <div class="panel">
+          <h3>Хүргэлтийн мэдээлэл</h3>
+          <form id="order-form" onsubmit="return submitOrder(event)">
+            <div class="field">
+              <label>Овог нэр *</label>
+              <input id="f-name" required placeholder="Жишээ: Б. Сараа" />
+            </div>
+            <div class="field">
+              <label>Утасны дугаар *</label>
+              <input id="f-phone" required pattern="[0-9]{8}" placeholder="99112233" />
+            </div>
+            <div class="field">
+              <label>Дүүрэг / Хот *</label>
+              <select id="f-district" required>
+                <option value="">— Сонгох —</option>
+                <option>Баянзүрх</option><option>Баянгол</option><option>Сүхбаатар</option>
+                <option>Чингэлтэй</option><option>Хан-Уул</option><option>Сонгинохайрхан</option>
+                <option>Налайх · Багануур · Багахангай</option>
+                <option>Орон нутаг (шуудангаар)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Дэлгэрэнгүй хаяг *</label>
+              <textarea id="f-address" required rows="2" placeholder="Хороо, байр, орц, тоот..."></textarea>
+            </div>
+            <div class="field">
+              <label>Нэмэлт тэмдэглэл</label>
+              <input id="f-note" placeholder="Хүргэлтийн цаг г.м." />
+            </div>
+
+            <h3 style="margin-top:28px">Төлбөрийн хэлбэр</h3>
+            <label class="payopt">
+              <input type="radio" name="pay" value="cod" checked />
+              <b>Хүргэлтээр бэлнээр төлөх (COD)</b>
+              <div class="d">Барааг гартаа авч үзээд, хүргэгчид бэлнээр төлнө. Хамгийн түгээмэл сонголт.</div>
+            </label>
+            <label class="payopt">
+              <input type="radio" name="pay" value="qpay" />
+              <b>QPay</b>
+              <div class="d">Захиалга баталгаажсаны дараа QR код илгээнэ. Бид тантай утсаар холбогдоно.</div>
+            </label>
+            <label class="payopt">
+              <input type="radio" name="pay" value="bank" />
+              <b>Банкны шилжүүлэг</b>
+              <div class="d">Хаан банк · Данс: 5XXX XXXX XX (Youngyan Mongolia) · Гүйлгээний утга: захиалгын дугаар. Бид баталгаажуулна.</div>
+            </label>
+
+            <button class="btn btn-gold" style="width:100%; margin-top:18px" type="submit">
+              Захиалга өгөх — ${YY.money(total + ship)}
+            </button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Захиалгын дүн</h3>
+          <div id="lines">
+            ${ids.map((id) => {
+              const p = YY.product(id);
+              return `
+              <div class="cart-line">
+                <img src="${p.img}" alt="" />
+                <div class="nm">${p.name}<br />
+                  <span style="color:var(--muted)">
+                    <button onclick="chg('${id}',-1)" style="background:none;border:1px solid rgba(201,162,39,.4);color:var(--gold-l);width:22px;cursor:pointer">−</button>
+                    ${c[id]} ш
+                    <button onclick="chg('${id}',1)" style="background:none;border:1px solid rgba(201,162,39,.4);color:var(--gold-l);width:22px;cursor:pointer">+</button>
+                  </span>
+                </div>
+                <div class="pr">${YY.money(p.price * c[id])}</div>
+                <button title="Хасах" onclick="chg('${id}',-99)">×</button>
+              </div>`;
+            }).join("")}
+          </div>
+          <div class="totals">
+            <div class="row"><span>Барааны дүн</span><span>${YY.money(total)}</span></div>
+            <div class="row"><span>УБ хүргэлт</span><span>${ship === 0 ? "Үнэгүй" : YY.money(ship)}</span></div>
+            <div class="row grand"><span>Нийт</span><span>${YY.money(total + ship)}</span></div>
+          </div>
+          ${ship > 0 ? `<div class="note-box">₮${FREE_SHIP_AT.toLocaleString("en-US")}-аас дээш захиалгад УБ доторх хүргэлт <b>үнэгүй</b>.</div>` : ""}
+          <div class="note-box">Захиалга өгсний дараа бид <b>24 цагийн дотор</b> утсаар баталгаажуулна.</div>
+        </div>
+      </div>`;
+    }
+
+    function chg(id, d) {
+      const c = YY.cart();
+      YY.setQty(id, d === -99 ? 0 : (c[id] || 0) + d);
+      render();
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      const total = YY.cartTotal();
+      const customer = {
+        name: document.getElementById("f-name").value.trim(),
+        phone: document.getElementById("f-phone").value.trim(),
+        district: document.getElementById("f-district").value,
+        address: document.getElementById("f-address").value.trim(),
+        note: document.getElementById("f-note").value.trim(),
+        pay: document.querySelector('input[name="pay"]:checked').value,
+        shipping: shippingFor(total),
+      };
+      const res = YY.placeOrder(customer);
+      if (!res.ok) { YY.toast(res.err); return false; }
+
+      document.getElementById("content").innerHTML = `
+        <div class="confirm">
+          <div class="kicker">Баярлалаа</div>
+          <h2 class="h-section" style="margin-top:16px">Таны захиалга амжилттай бүртгэгдлээ</h2>
+          <div class="orderno">${res.order.no}</div>
+          <p class="lead" style="margin:0 auto 8px">Бид <b>24 цагийн дотор</b> ${customer.phone} дугаараар холбогдож баталгаажуулна.
+          ${customer.pay === "bank" ? "<br/><br/>Банкны шилжүүлэг: Хаан банк · 5XXX XXXX XX · Гүйлгээний утга: <b>" + res.order.no + "</b>" : ""}
+          ${customer.pay === "qpay" ? "<br/><br/>QPay QR кодыг баталгаажуулах залгалтын үеэр илгээнэ." : ""}
+          </p>
+          <p class="en-sub" style="margin-bottom:32px">Your ritual is on its way.</p>
+          <a class="btn btn-ghost" href="index.html">Нүүр хуудас руу буцах</a>
+        </div>`;
+      window.scrollTo(0, 0);
+      return false;
+    }
+
+    render();
+  </script>
+</body>
+</html>
